@@ -1,36 +1,24 @@
-// components/Footer.jsx
-import styles from '../styles/Home.module.css';
+import { PROFILE } from "../lib/site";
+import { ArrowUp, GitHub, LinkedIn } from "./Icons";
 
-const Footer = () => {
-    return (
-      <>
-        <hr/>
-        <div className={styles.footerContainer}>
-          <div className={styles.social_icons}>
-            <a>
-              {new Date().getFullYear()} Gabriel's Portfolio  
-            </a>
-            <a
-              href="https://github.com/gcarson1"
-              aria-label="GitHub"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <i className="fa-brands fa-github">  </i>
-            </a>
-            <a
-              href="https://www.linkedin.com/in/gabriel-carson-26b140259"
-              aria-label="LinkedIn"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <i className="fa-brands fa-linkedin"></i>
-            </a>
-
-          </div>
-        </div>
-      </>
-    )
-  }
-  
-  export default Footer;
+export default function Footer() {
+  return (
+    <footer className="footer">
+      {/* The year can differ between build time and the visitor's clock. */}
+      <p suppressHydrationWarning>
+        © {new Date().getFullYear()} {PROFILE.name}. Designed and built by me, with Next.js.
+      </p>
+      <div className="footer-links">
+        <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <GitHub />
+        </a>
+        <a href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+          <LinkedIn />
+        </a>
+        <a href="#top" className="footer-top">
+          Back to top <ArrowUp />
+        </a>
+      </div>
+    </footer>
+  );
+}

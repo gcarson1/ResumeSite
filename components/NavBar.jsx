@@ -1,69 +1,72 @@
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/router';
-import Image from 'next/image';
-import Link from 'next/link';
-import styles from '../styles/Home.module.css';
+// Floating glass nav with scroll-spy and the ⌘K trigger.
+import { useEffect, useState } from "react";
+import { SECTIONS } from "./CommandPalette";
+import { Search } from "./Icons";
 
+// "⌘" on Apple devices, "Ctrl" elsewhere. Starts as "⌘" so server and client HTML match.
+export function useModKey() {
+  const [mod, setMod] = useState("⌘");
+  useEffect(() => {
+    if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setMod("Ctrl");
+  }, []);
+  return mod;
+}
 
-
-const Navbar = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const router = useRouter();
-
-  const toggleMenu = () => {
-    setIsOpen(!isOpen);
-  };
-
-  const handleResize = () => {
-    if (window.innerWidth > 915 && isOpen) {
-      setIsOpen(false);
-    }
-  };
+export default function NavBar({ onOpenPalette }) {
+  const [active, setActive] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const mod = useModKey();
 
   useEffect(() => {
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [isOpen]);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
 
-  useEffect(() => {
-    const handleRouteChange = () => {
-      setIsOpen(false);
-    };
-    router.events.on('routeChangeStart', handleRouteChange);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) setActive(e.target.id);
+          else setActive((a) => (a === e.target.id ? "" : a));
+        }
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    SECTIONS.forEach((s) => {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    });
     return () => {
-      router.events.off('routeChangeStart', handleRouteChange);
+      window.removeEventListener("scroll", onScroll);
+      io.disconnect();
     };
-  }, [router]);
+  }, []);
 
   return (
-    <nav className={styles.navContainer}>
-      <div className={styles.menuWrapper}>
-
-        <div className={styles.desktopMenu}>
-          <Link className={styles.navButton} href="#skills">skills</Link>
-          <Link className={styles.navButton} href="#projects">projects</Link>
-          <Link className={styles.navButton} href="#experience">experience</Link>
-          <Link className={styles.navButton} href="#resume">resume</Link>
-        </div>
-
-        <div className={styles.menuIcon} onClick={toggleMenu}>
-          <Image src="/menu-burger-horizontal-svgrepo-com.svg" width={30} height={30} alt="Menu" />
-        </div>
-      </div>
-
-      {isOpen && (
-        <div className={styles.mobileMenu}>
-          <Link className={styles.navButton} href="/">gabe</Link>
-          <Link className={styles.navButton} href="#skills">skills</Link>
-          <Link className={styles.navButton} href="#projects">projects</Link>
-          <Link className={styles.navButton} href="#experience">experience</Link>
-          <Link className={styles.navButton} href="#resume">resume</Link>
-        </div>
-      )}
-    </nav>
+    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
+      <div className="nav-progress" aria-hidden="true" />
+      <a href="#top" className="nav-logo" aria-label="Gabriel Carson, back to top">
+        <span>GC</span>
+      </a>
+      <nav aria-label="Sections">
+        <ul className="nav-links">
+          {SECTIONS.map((s) => (
+            <li key={s.id}>
+              <a
+                href={`#${s.id}`}
+                className={active === s.id ? "is-active" : undefined}
+                aria-current={active === s.id ? "true" : undefined}
+              >
+                {s.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <button type="button" className="nav-cmd" onClick={onOpenPalette} aria-label="Open command menu">
+        <Search />
+        <span className="nav-cmd-label">Menu</span>
+        <kbd className="nav-cmd-kbd">{mod} K</kbd>
+      </button>
+    </header>
   );
-};
-
-export default Navbar;
+}

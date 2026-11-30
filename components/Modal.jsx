@@ -1,71 +1,51 @@
-// components/modal.jsx
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+// components/Modal.jsx
+// Accessible dialog: Escape closes, focus is trapped and restored,
+// page scroll is locked and the app is hidden from screen readers.
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import styles from "../styles/Home.module.css";
 
-export default function Modal({
-  isOpen,
-  onClose,
-  title,
-  children,
-  ariaLabel,
-  wide,
-  cardClassName,
-}) {
-  const [mounted, setMounted] = useState(false);
-  const containerRef = useRef(null);
+const FOCUSABLE =
+  'a[href], area[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default function Modal({ isOpen, onClose, title, children, ariaLabel, className = "" }) {
+  const [node, setNode] = useState(null);
   const cardRef = useRef(null);
-  const lastFocused = useRef(null);
+  const onCloseRef = useRef(onClose);
   const titleId = useId();
 
-  // Create a portal node on the client
+  // Keep the latest onClose without re-running the open effect on every render.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const node = document.createElement("div");
-    node.setAttribute("data-portal", "modal-root");
-    containerRef.current = node;
-    document.body.appendChild(node);
-    setMounted(true);
-    return () => {
-      try {
-        if (containerRef.current?.parentNode) {
-          containerRef.current.parentNode.removeChild(containerRef.current);
-        }
-      } finally {
-        containerRef.current = null;
-        setMounted(false);
-      }
-    };
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    const el = document.createElement("div");
+    el.setAttribute("data-portal", "modal-root");
+    document.body.appendChild(el);
+    setNode(el);
+    return () => el.remove();
   }, []);
 
-  // Open/close effects: ESC, scroll lock, focus trap, restore focus, hide app from SR
   useEffect(() => {
-    if (!isOpen) return;
-
-    lastFocused.current = document.activeElement;
+    if (!isOpen || !node) return;
+    const lastFocused = document.activeElement;
 
     const onKey = (e) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       } else if (e.key === "Tab") {
-        const root = cardRef.current;
-        if (!root) return;
-        const focusables = root.querySelectorAll(
-          'a[href], area[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        );
-        if (focusables.length === 0) {
+        const items = cardRef.current?.querySelectorAll(FOCUSABLE);
+        if (!items || items.length === 0) {
           e.preventDefault();
           return;
         }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-
-        if (!e.shiftKey && active === last) {
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!e.shiftKey && document.activeElement === last) {
           e.preventDefault();
           first.focus();
-        } else if (e.shiftKey && active === first) {
+        } else if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();
           last.focus();
         }
@@ -76,70 +56,54 @@ export default function Modal({
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
 
-    // focus the dialog after paint
-    setTimeout(() => cardRef.current?.focus(), 0);
+    const focusTimer = setTimeout(() => {
+      const target = cardRef.current?.querySelector("[data-autofocus]") || cardRef.current;
+      target?.focus();
+    }, 0);
 
-    // hide app for screen readers while modal is open
     const appRoot = document.getElementById("__next");
-    const prevAriaHidden = appRoot?.getAttribute("aria-hidden");
+    const prevHidden = appRoot?.getAttribute("aria-hidden");
     appRoot?.setAttribute("aria-hidden", "true");
+    appRoot?.setAttribute("inert", "");
 
     return () => {
+      clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow || "";
-      if (prevAriaHidden === null) appRoot?.removeAttribute("aria-hidden");
-      else if (prevAriaHidden !== undefined)
-        appRoot?.setAttribute("aria-hidden", prevAriaHidden);
-      lastFocused.current?.focus?.();
+      document.body.style.overflow = prevOverflow;
+      if (prevHidden == null) appRoot?.removeAttribute("aria-hidden");
+      else appRoot?.setAttribute("aria-hidden", prevHidden);
+      appRoot?.removeAttribute("inert");
+      lastFocused?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, node]);
 
-  const overlayA11y = useMemo(
-    () => (title ? { "aria-labelledby": titleId } : { "aria-label": ariaLabel ?? "Dialog" }),
-    [title, titleId, ariaLabel]
-  );
-
-  if (!mounted || !isOpen || !containerRef.current) return null;
-
-  const stop = (e) => e.stopPropagation();
-
-  const cardClasses = [
-    styles.modalCard,
-    wide ? styles.modalCardWide : "",
-    cardClassName || "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  if (!node || !isOpen) return null;
 
   return createPortal(
     <div
-      className={styles.modalOverlay}
-      role="dialog"
-      aria-modal="true"
-      {...overlayA11y}
-      onClick={onClose}
+      className="modal-overlay"
+      // mousedown, not click: a text selection that ends outside the card must not close it
+      onMouseDown={(e) => e.target === e.currentTarget && onCloseRef.current()}
     >
-      <div ref={cardRef} tabIndex={-1} className={cardClasses} onClick={stop}>
-        <button
-          type="button"
-          aria-label="Close dialog"
-          className={styles.modalClose}
-          onClick={onClose}
-        >
-          <span aria-hidden>×</span>
+      <div
+        ref={cardRef}
+        role="dialog"
+        aria-modal="true"
+        {...(title ? { "aria-labelledby": titleId } : { "aria-label": ariaLabel ?? "Dialog" })}
+        tabIndex={-1}
+        className={`modal-card ${className}`}
+      >
+        <button type="button" aria-label="Close" className="modal-close" onClick={() => onCloseRef.current()}>
+          <span aria-hidden="true">×</span>
         </button>
-
         {title && (
-          <header className={styles.modalHeader}>
-            <h3 id={titleId} className={styles.modalTitle}>
-              {title}
-            </h3>
-          </header>
+          <h2 id={titleId} className="modal-title">
+            {title}
+          </h2>
         )}
-
-        <div className={styles.modalBody}>{children}</div>
+        {children}
       </div>
     </div>,
-    containerRef.current
+    node
   );
 }

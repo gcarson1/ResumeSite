@@ -1,18 +1,27 @@
-# Gabriel Carson — Resume Site
+# Gabriel Carson — Portfolio
 
-Hey there! 👋 I'm Gabriel Carson, a student, developer, and aspiring Cloud Engineer with a passion for building things that are clean, fast, and purposeful. This site is my personal resume — a snapshot of who I am, what I’ve worked on, and where I’m headed.
+My personal site: who I am, what I've built, and how to reach me. I'm a Sales Engineer at Nutanix, a UTK Computer Science grad (Dec 2025) and a former Azure cloud engineering intern at Oak Ridge National Laboratory.
 
-I built this site using modern web tools like Next.js and Tailwind CSS to keep things simple, responsive, and easy to maintain. It’s designed to highlight my experience, education, and projects in a way that’s both professional and approachable.
+## What's on it
 
-## About This Site
+- An interactive hero (a pointer-reactive dot field drawn on canvas)
+- Projects, including the [Nutanix Architecture Explorer](https://gcarson1.github.io/Ez-Nutanix/) and [Canary](https://github.com/gcarson1/Canary), a macOS DAW in Rust
+- A ⌘K / Ctrl+K command menu (also the mobile menu)
+- Respects `prefers-reduced-motion` and works with the keyboard
 
-- It’s fully responsive (works great on mobile and desktop)
-- Built as a single-page app for speed and simplicity
-- Easy to update as I grow and take on new opportunities
+All content lives in [`lib/site.js`](lib/site.js); edit that file to update the page.
 
-## Get in Touch
+## Run it
 
-- LinkedIn: [linkedin.com/in/gabriel-carson](https://linkedin.com/in/gabriel-carson)
-- Portfolio: [smartcart.cloud](https://smartcart.cloud)
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # production build
+```
 
-Thanks for checking it out!
+Built with Next.js (pages router) and plain CSS. Deployed on Vercel.
+
+## Get in touch
+
+- LinkedIn: [Gabriel Carson](https://www.linkedin.com/in/gabriel-carson-26b140259)
+- GitHub: [gcarson1](https://github.com/gcarson1)
