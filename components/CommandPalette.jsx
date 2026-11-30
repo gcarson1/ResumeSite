@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Modal from "./Modal";
 import { PROFILE, PROJECTS } from "../lib/site";
+import { POSTS } from "../lib/posts";
 import { ArrowUpRight, Copy, FileText, GitHub, Hash, LinkedIn, Search } from "./Icons";
 
 export const SECTIONS = [
@@ -12,29 +13,33 @@ export const SECTIONS = [
   { id: "contact", label: "Contact" },
 ];
 
-function buildCommands({ onCopyEmail, onOpenProject }) {
-  // A hash change honors CSS scroll-behavior (incl. reduced motion) and moves the Tab start point.
+function buildCommands({ home, onCopyEmail, onOpenProject }) {
+  // On the home page a hash change honors CSS scroll-behavior (incl. reduced motion)
+  // and moves the Tab start point; elsewhere it loads the home page at that section.
   const go = (id) => () => {
-    window.location.hash = id;
+    if (home) window.location.hash = id;
+    else window.location.href = `/#${id}`;
+  };
+  const nav = (url) => () => {
+    window.location.href = url;
   };
   const open = (url) => () => window.open(url, "_blank", "noopener,noreferrer");
   return [
     ...SECTIONS.map((s) => ({ id: `s-${s.id}`, group: "Go to", label: s.label, icon: Hash, run: go(s.id) })),
-    {
-      id: "blog",
-      group: "Go to",
-      label: "Blog",
-      icon: FileText,
-      run: () => {
-        window.location.href = "/blog";
-      },
-    },
+    { id: "blog", group: "Go to", label: "Blog", icon: FileText, run: nav("/blog") },
     ...PROJECTS.map((p) => ({
       id: `p-${p.id}`,
       group: "Projects",
       label: p.title,
       icon: ArrowUpRight,
       run: () => onOpenProject(p.id),
+    })),
+    ...POSTS.map((p) => ({
+      id: `b-${p.slug}`,
+      group: "Blog posts",
+      label: p.title,
+      icon: FileText,
+      run: nav(`/blog-post/${p.slug}`),
     })),
     { id: "copy", group: "Contact", label: "Copy email address", icon: Copy, run: onCopyEmail },
     { id: "gh", group: "Contact", label: "Open GitHub", icon: GitHub, run: open(PROFILE.github) },
@@ -43,13 +48,13 @@ function buildCommands({ onCopyEmail, onOpenProject }) {
   ];
 }
 
-export default function CommandPalette({ open, onClose, onCopyEmail, onOpenProject }) {
+export default function CommandPalette({ home = true, open, onClose, onCopyEmail, onOpenProject }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
   const commands = useMemo(
-    () => buildCommands({ onCopyEmail, onOpenProject }),
-    [onCopyEmail, onOpenProject]
+    () => buildCommands({ home, onCopyEmail, onOpenProject }),
+    [home, onCopyEmail, onOpenProject]
   );
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

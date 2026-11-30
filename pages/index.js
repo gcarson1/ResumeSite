@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Image from "next/image";
-import NavBar, { useModKey } from "../components/NavBar";
-import Footer from "../components/Footer";
+import { useRouter } from "next/router";
+import { useModKey } from "../components/NavBar";
 import Modal from "../components/Modal";
-import CommandPalette from "../components/CommandPalette";
+import SiteShell, { useSite } from "../components/SiteShell";
 import HeroCanvas from "../components/HeroCanvas";
 import Scramble from "../components/Scramble";
 import CanaryCover from "../components/CanaryCover";
@@ -81,94 +81,49 @@ function ExtLink({ href, children, className = "btn btn-ghost" }) {
   );
 }
 
+function HeroHint() {
+  const { openPalette } = useSite();
+  const mod = useModKey();
+  return (
+    <button type="button" className="hero-hint" onClick={openPalette}>
+      or press <kbd>{mod}</kbd>
+      <kbd>K</kbd>
+    </button>
+  );
+}
+
+function EmailButton() {
+  const { copyEmail } = useSite();
+  return (
+    <button type="button" className="email-btn" onClick={copyEmail}>
+      <Mail />
+      <span>{PROFILE.email}</span>
+      <span className="email-btn-hint">
+        <Copy /> Copy
+      </span>
+    </button>
+  );
+}
+
 /* ---------- page ---------- */
 
 export default function Home() {
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [projectId, setProjectId] = useState(null);
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(0);
-  const mod = useModKey();
 
   const project = PROJECTS.find((p) => p.id === projectId) || null;
   const openProject = useCallback((id) => setProjectId(id), []);
   const closeProject = useCallback(() => setProjectId(null), []);
-  const closePalette = useCallback(() => setPaletteOpen(false), []);
 
-  const copyEmail = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(PROFILE.email);
-      setToast(`Copied ${PROFILE.email}`);
-    } catch {
-      window.location.href = `mailto:${PROFILE.email}`;
-      return;
-    }
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-
-  // ⌘K / Ctrl+K opens the palette.
+  // /?project=<id> (from the menu on other pages) opens that project's dialog.
+  // Uses Next's router: it restores the query after hydration, undoing a plain replaceState.
+  const router = useRouter();
   useEffect(() => {
-    const onKey = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        // Close any open project first so only one dialog owns focus and inert.
-        setProjectId(null);
-        setPaletteOpen((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // Scroll reveal. Content is visible without JS; only hidden once this runs.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const root = document.documentElement;
-    root.classList.add("reveal-ready");
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
-    );
-    document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
-    return () => {
-      io.disconnect();
-      root.classList.remove("reveal-ready");
-    };
-  }, []);
-
-  // Pointer-tracked glow on cards and tilt on project media (mouse only).
-  useEffect(() => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let tilted = null;
-    const onMove = (e) => {
-      const spot = e.target.closest?.(".spot");
-      if (spot) {
-        const r = spot.getBoundingClientRect();
-        spot.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        spot.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }
-      const tilt = reduce ? null : e.target.closest?.(".tilt");
-      if (tilted && tilted !== tilt) tilted.style.transform = "";
-      tilted = tilt;
-      if (tilt) {
-        const r = tilt.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        const y = (e.clientY - r.top) / r.height - 0.5;
-        tilt.style.transform = `perspective(900px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) scale(1.01)`;
-      }
-    };
-    document.addEventListener("pointermove", onMove, { passive: true });
-    return () => document.removeEventListener("pointermove", onMove);
-  }, []);
+    if (!router.isReady) return;
+    const id = router.query.project;
+    if (typeof id !== "string") return;
+    if (PROJECTS.some((p) => p.id === id)) setProjectId(id);
+    router.replace("/", undefined, { shallow: true, scroll: false });
+  }, [router]);
 
   const featured = PROJECTS.filter((p) => p.featured);
   const more = PROJECTS.filter((p) => !p.featured);
@@ -183,13 +138,7 @@ export default function Home() {
         <meta property="og:type" content="website" />
       </Head>
 
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
-      <div className="page-glow" aria-hidden="true" />
-      <NavBar onOpenPalette={() => setPaletteOpen(true)} />
-
-      <main id="main">
+      <SiteShell page="home" onOpenProject={openProject} onBeforePalette={closeProject}>
         {/* ---------------- HERO ---------------- */}
         <section className="hero" id="top">
           <HeroCanvas />
@@ -236,10 +185,7 @@ export default function Home() {
               <a className="btn btn-ghost" href="#contact">
                 Get in touch
               </a>
-              <button type="button" className="hero-hint" onClick={() => setPaletteOpen(true)}>
-                or press <kbd>{mod}</kbd>
-                <kbd>K</kbd>
-              </button>
+              <HeroHint />
             </div>
           </div>
 
@@ -494,13 +440,7 @@ export default function Home() {
             open.
           </p>
           <div className="contact-actions" data-reveal>
-            <button type="button" className="email-btn" onClick={copyEmail}>
-              <Mail />
-              <span>{PROFILE.email}</span>
-              <span className="email-btn-hint">
-                <Copy /> Copy
-              </span>
-            </button>
+            <EmailButton />
             <div className="contact-links">
               <a className="btn btn-ghost" href={`mailto:${PROFILE.email}`}>
                 <Mail /> Email me
@@ -517,18 +457,8 @@ export default function Home() {
             </div>
           </div>
         </section>
-      </main>
 
-      <Footer />
-
-      {/* ---------------- DIALOGS ---------------- */}
-      <CommandPalette
-        open={paletteOpen}
-        onClose={closePalette}
-        onCopyEmail={copyEmail}
-        onOpenProject={openProject}
-      />
-
+        {/* ---------------- PROJECT DIALOG ---------------- */}
       <Modal isOpen={!!project} onClose={closeProject} title={project?.title} className="project-modal">
         {project && (
           <div className="pm">
@@ -566,14 +496,7 @@ export default function Home() {
           </div>
         )}
       </Modal>
-
-      <div className="toast-region" role="status" aria-live="polite">
-        {toast && (
-          <div className="toast">
-            <Check /> {toast}
-          </div>
-        )}
-      </div>
+      </SiteShell>
     </>
   );
 }

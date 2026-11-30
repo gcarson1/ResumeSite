@@ -12,7 +12,8 @@ export function useModKey() {
   return mod;
 }
 
-export default function NavBar({ onOpenPalette }) {
+export default function NavBar({ page = "home", onOpenPalette }) {
+  const home = page === "home";
   const [active, setActive] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const mod = useModKey();
@@ -44,7 +45,7 @@ export default function NavBar({ onOpenPalette }) {
   return (
     <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
       <div className="nav-progress" aria-hidden="true" />
-      <a href="#top" className="nav-logo" aria-label="Gabriel Carson, back to top">
+      <a href={home ? "#top" : "/"} className="nav-logo" aria-label={home ? "Gabriel Carson, back to top" : "Gabriel Carson, home"}>
         <span>GC</span>
       </a>
       <nav aria-label="Sections">
@@ -52,7 +53,7 @@ export default function NavBar({ onOpenPalette }) {
           {SECTIONS.map((s) => (
             <li key={s.id}>
               <a
-                href={`#${s.id}`}
+                href={home ? `#${s.id}` : `/#${s.id}`}
                 className={active === s.id ? "is-active" : undefined}
                 aria-current={active === s.id ? "true" : undefined}
               >
@@ -61,7 +62,13 @@ export default function NavBar({ onOpenPalette }) {
             </li>
           ))}
           <li>
-            <a href="/blog">Blog</a>
+            <a
+              href="/blog"
+              className={page === "blog" ? "is-active" : undefined}
+              aria-current={page === "blog" ? "page" : undefined}
+            >
+              Blog
+            </a>
           </li>
         </ul>
       </nav>
