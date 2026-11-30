@@ -60,6 +60,9 @@ export default function NavBar({ onOpenPalette }) {
               </a>
             </li>
           ))}
+          <li>
+            <a href="/blog">Blog</a>
+          </li>
         </ul>
       </nav>
       <button type="button" className="nav-cmd" onClick={onOpenPalette} aria-label="Open command menu">

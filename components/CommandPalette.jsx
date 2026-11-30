@@ -20,6 +20,15 @@ function buildCommands({ onCopyEmail, onOpenProject }) {
   const open = (url) => () => window.open(url, "_blank", "noopener,noreferrer");
   return [
     ...SECTIONS.map((s) => ({ id: `s-${s.id}`, group: "Go to", label: s.label, icon: Hash, run: go(s.id) })),
+    {
+      id: "blog",
+      group: "Go to",
+      label: "Blog",
+      icon: FileText,
+      run: () => {
+        window.location.href = "/blog";
+      },
+    },
     ...PROJECTS.map((p) => ({
       id: `p-${p.id}`,
       group: "Projects",
