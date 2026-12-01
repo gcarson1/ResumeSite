@@ -1,6 +1,6 @@
 // Generated cover for a blog post, in the site's palette. Deterministic per slug,
 // so server and browser render the same thing.
-const PALETTE = ["#6ee7d6", "#a78bfa", "#f472b6", "#facc15"];
+const PALETTE = ["#6ee7d6", "#a78bfa", "#7dd3fc", "#818cf8"];
 
 function hash(str) {
   let h = 2166136261;

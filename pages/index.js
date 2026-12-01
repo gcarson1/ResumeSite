@@ -7,7 +7,7 @@ import { useModKey } from "../components/NavBar";
 import Modal from "../components/Modal";
 import SiteShell, { useSite } from "../components/SiteShell";
 import HeroCanvas from "../components/HeroCanvas";
-import Scramble from "../components/Scramble";
+import WordCycle from "../components/WordCycle";
 import CanaryCover from "../components/CanaryCover";
 import { ArrowRight, ArrowUpRight, Check, Copy, FileText, GitHub, LinkedIn, Mail } from "../components/Icons";
 import { EXPERIENCE, HERO_WORDS, PROFILE, PROJECTS, SKILLS } from "../lib/site";
@@ -145,7 +145,6 @@ export default function Home() {
           <div className="hero-aurora" aria-hidden="true">
             <span />
             <span />
-            <span />
           </div>
 
           <div className="hero-inner">
@@ -155,22 +154,12 @@ export default function Home() {
               <ArrowRight />
             </a>
 
-            <h1 className="hero-name" aria-label={PROFILE.name}>
-              {PROFILE.name.split(" ").map((word, wi) => (
-                <span className="hero-word-wrap" key={word} aria-hidden="true">
-                  {[...word].map((ch, ci) => (
-                    <span key={ci} className="hero-letter" style={{ "--i": wi * 7 + ci }}>
-                      {ch}
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </h1>
+            <h1 className="hero-name">{PROFILE.name}</h1>
 
             <p className="hero-headline">
               <span className="sr-only">I make complex infrastructure make sense.</span>
               <span aria-hidden="true">
-                I make <Scramble words={HERO_WORDS} className="hero-scramble" />
+                I make <WordCycle words={HERO_WORDS} className="hero-scramble" />
                 <br />
                 make sense.
               </span>
@@ -298,7 +287,7 @@ export default function Home() {
               <article key={p.id} className={`work-card spot ${i % 2 ? "work-card--flip" : ""}`} data-reveal>
                 <button
                   type="button"
-                  className="work-media tilt"
+                  className="work-media"
                   onClick={() => openProject(p.id)}
                   aria-label={`Details: ${p.title}`}
                 >

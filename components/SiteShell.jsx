@@ -85,26 +85,15 @@ export default function SiteShell({ page, onOpenProject, onBeforePalette, childr
     };
   }, []);
 
-  // Pointer-tracked glow on cards and tilt on project media (mouse only).
+  // Pointer-tracked glow on cards (mouse only).
   useEffect(() => {
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let tilted = null;
     const onMove = (e) => {
       const spot = e.target.closest?.(".spot");
       if (spot) {
         const r = spot.getBoundingClientRect();
         spot.style.setProperty("--mx", `${e.clientX - r.left}px`);
         spot.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }
-      const tilt = reduce ? null : e.target.closest?.(".tilt");
-      if (tilted && tilted !== tilt) tilted.style.transform = "";
-      tilted = tilt;
-      if (tilt) {
-        const r = tilt.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        const y = (e.clientY - r.top) / r.height - 0.5;
-        tilt.style.transform = `perspective(900px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 8).toFixed(2)}deg) scale(1.01)`;
       }
     };
     document.addEventListener("pointermove", onMove, { passive: true });
