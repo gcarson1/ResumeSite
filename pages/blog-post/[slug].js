@@ -1,7 +1,6 @@
 // pages/blog-post/[slug].js
 import Head from "next/head";
 import SiteShell, { useSite } from "../../components/SiteShell";
-import PostCover from "../../components/PostCover";
 import { ArrowRight, Copy, LinkedIn, Mail } from "../../components/Icons";
 import { POSTS, formatDate, readingMinutes } from "../../lib/posts";
 import { PROFILE } from "../../lib/site";
@@ -27,13 +26,13 @@ function Share({ url, title }) {
   const enc = encodeURIComponent;
   return (
     <div className="share">
-      <p className="card-kicker">Share this post</p>
-      <div className="contact-links">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>
+      <h2 className="row-title">Share this post</h2>
+      <div className="hero-ctas">
+        <button type="button" className="btn btn-ghost" onClick={copy}>
           <Copy /> Copy link
         </button>
         <a
-          className="btn btn-ghost btn-sm"
+          className="btn btn-ghost"
           href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -41,7 +40,7 @@ function Share({ url, title }) {
           <LinkedIn /> LinkedIn
         </a>
         <a
-          className="btn btn-ghost btn-sm"
+          className="btn btn-ghost"
           href={`https://x.com/intent/post?url=${enc(url)}&text=${enc(title)}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -71,34 +70,26 @@ export default function BlogPost({ slug }) {
 
       <SiteShell page="blog">
         <article className="section page-top article">
-          <header className="article-head" data-reveal>
+          <header className="article-head">
             <a className="back-link" href="/blog">
               <ArrowRight /> All posts
             </a>
             <h1 className="article-title">{post.title}</h1>
-            <p className="work-meta">
+            <p className="article-meta">
               <time dateTime={post.date}>{formatDate(post.date)}</time>
               <span>{readingMinutes(post.html)} min read</span>
-              {post.tags.map((t) => (
-                <span key={t} className="article-tag">
-                  {t}
-                </span>
-              ))}
+              <span>{post.tags.join(", ")}</span>
             </p>
           </header>
-
-          <div className="article-cover" data-reveal>
-            <PostCover slug={post.slug} tags={post.tags} className="cover-art" />
-          </div>
 
           <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />
 
           <footer className="article-foot">
             <Share url={url} title={post.title} />
-            <div className="card spot article-cta">
-              <h2 className="card-title">Want to talk it through?</h2>
-              <p className="card-text">Questions, corrections or a system you want explained: my inbox is open.</p>
-              <a className="btn btn-primary btn-sm" href={`mailto:${PROFILE.email}`}>
+            <div className="article-cta">
+              <h2 className="row-title">Want to talk it through?</h2>
+              <p>Questions, corrections or a system you want explained: my inbox is open.</p>
+              <a className="btn btn-primary" href={`mailto:${PROFILE.email}`}>
                 <Mail /> Email me
               </a>
             </div>
@@ -108,16 +99,18 @@ export default function BlogPost({ slug }) {
           {others.length > 0 && (
             <nav className="more-posts" aria-label="More posts">
               <h2 className="more-title">More posts</h2>
-              <ul className="more-grid">
+              <ul className="rows">
                 {others.map((p) => (
-                  <li key={p.slug}>
-                    <a className="card spot mini-card" href={`/blog-post/${p.slug}`}>
-                      <p className="work-meta">
-                        <time dateTime={p.date}>{formatDate(p.date)}</time>
-                      </p>
-                      <h3 className="card-title">{p.title}</h3>
-                      <p className="card-text">{p.summary}</p>
-                    </a>
+                  <li key={p.slug} className="row post-row">
+                    <time className="row-when" dateTime={p.date}>
+                      {formatDate(p.date)}
+                    </time>
+                    <div>
+                      <h3 className="row-title">
+                        <a href={`/blog-post/${p.slug}`}>{p.title}</a>
+                      </h3>
+                      <p>{p.summary}</p>
+                    </div>
                   </li>
                 ))}
               </ul>

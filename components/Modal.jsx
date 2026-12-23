@@ -52,8 +52,8 @@ export default function Modal({ isOpen, onClose, title, children, ariaLabel, cla
       }
     };
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
 
     const focusTimer = setTimeout(() => {
@@ -69,7 +69,7 @@ export default function Modal({ isOpen, onClose, title, children, ariaLabel, cla
     return () => {
       clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevOverflow;
       if (prevHidden == null) appRoot?.removeAttribute("aria-hidden");
       else appRoot?.setAttribute("aria-hidden", prevHidden);
       appRoot?.removeAttribute("inert");

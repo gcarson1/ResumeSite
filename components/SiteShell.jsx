@@ -62,50 +62,11 @@ export default function SiteShell({ page, onOpenProject, onBeforePalette, childr
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Scroll reveal. Content is visible without JS; only hidden once this runs.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const root = document.documentElement;
-    root.classList.add("reveal-ready");
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            e.target.classList.add("is-in");
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
-    );
-    document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
-    return () => {
-      io.disconnect();
-      root.classList.remove("reveal-ready");
-    };
-  }, []);
-
-  // Pointer-tracked glow on cards (mouse only).
-  useEffect(() => {
-    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const onMove = (e) => {
-      const spot = e.target.closest?.(".spot");
-      if (spot) {
-        const r = spot.getBoundingClientRect();
-        spot.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        spot.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }
-    };
-    document.addEventListener("pointermove", onMove, { passive: true });
-    return () => document.removeEventListener("pointermove", onMove);
-  }, []);
-
   return (
     <SiteContext.Provider value={{ copyEmail, openPalette, notify }}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="page-glow" aria-hidden="true" />
       <NavBar page={page} onOpenPalette={openPalette} />
       <main id="main">{children}</main>
       <Footer />

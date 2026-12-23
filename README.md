@@ -4,7 +4,7 @@ My personal site: who I am, what I've built, and how to reach me. I'm a Sales En
 
 ## What's on it
 
-- An interactive hero (a pointer-reactive dot field drawn on canvas)
+- A hero timeline laid out like a DAW arrangement: jobs, school and projects as clips, with a playhead you can play
 - Projects, including the [Nutanix Architecture Explorer](https://gcarson1.github.io/Ez-Nutanix/) and [Canary](https://github.com/gcarson1/Canary), a macOS DAW in Rust
 - A ⌘K / Ctrl+K command menu (also the mobile menu)
 - Respects `prefers-reduced-motion` and works with the keyboard

@@ -5,8 +5,8 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
-        <meta name="theme-color" content="#07080f" />
-        <meta name="color-scheme" content="dark" />
+        <meta name="theme-color" content="#e6eae8" />
+        <meta name="color-scheme" content="light" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="alternate icon" href="/favicon1.ico" />
       </Head>

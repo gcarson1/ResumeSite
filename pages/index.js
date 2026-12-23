@@ -1,23 +1,22 @@
 // pages/index.js
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Head from "next/head";
 import Image from "next/image";
 import { useRouter } from "next/router";
-import { useModKey } from "../components/NavBar";
 import Modal from "../components/Modal";
 import SiteShell, { useSite } from "../components/SiteShell";
-import HeroCanvas from "../components/HeroCanvas";
-import WordCycle from "../components/WordCycle";
-import CanaryCover from "../components/CanaryCover";
-import { ArrowRight, ArrowUpRight, Check, Copy, FileText, GitHub, LinkedIn, Mail } from "../components/Icons";
-import { EXPERIENCE, HERO_WORDS, PROFILE, PROJECTS, SKILLS } from "../lib/site";
+import Timeline from "../components/Timeline";
+import { ArrowUpRight, Copy, GitHub } from "../components/Icons";
+import { EXPERIENCE, PROFILE, PROJECTS, SKILLS } from "../lib/site";
 
-const ALL_SKILLS = SKILLS.flatMap((g) => g.items);
+// The timeline runs up to the month the site was last built.
+export function getStaticProps() {
+  return { props: { now: new Date().toISOString().slice(0, 7) } };
+}
 
 /* ---------- small pieces ---------- */
 
 function Cover({ project, sizes, priority }) {
-  if (project.cover === "canary") return <CanaryCover className="cover-art" />;
   return (
     <Image
       src={project.img}
@@ -31,49 +30,7 @@ function Cover({ project, sizes, priority }) {
   );
 }
 
-function CountUp({ to, suffix = "" }) {
-  const ref = useRef(null);
-  const [n, setN] = useState(to);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    setN(0);
-    let raf = 0;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      io.disconnect();
-      const start = performance.now();
-      const tick = (now) => {
-        const p = Math.min(1, (now - start) / 1400);
-        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
-        if (p < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    });
-    io.observe(ref.current);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-    };
-  }, [to]);
-  return (
-    <span ref={ref}>
-      {n}
-      {suffix}
-    </span>
-  );
-}
-
-function SectionHead({ eyebrow, title, children }) {
-  return (
-    <div className="section-head" data-reveal>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="section-title">{title}</h2>
-      {children && <p className="section-sub">{children}</p>}
-    </div>
-  );
-}
-
-function ExtLink({ href, children, className = "btn btn-ghost" }) {
+function ExtLink({ href, children, className }) {
   return (
     <a className={className} href={href} target="_blank" rel="noopener noreferrer">
       {children}
@@ -81,33 +38,40 @@ function ExtLink({ href, children, className = "btn btn-ghost" }) {
   );
 }
 
-function HeroHint() {
-  const { openPalette } = useSite();
-  const mod = useModKey();
+function ProjectLinks({ project, onDetails }) {
   return (
-    <button type="button" className="hero-hint" onClick={openPalette}>
-      or press <kbd>{mod}</kbd>
-      <kbd>K</kbd>
-    </button>
+    <p className="links">
+      {onDetails && (
+        <button type="button" onClick={onDetails} aria-label={`Details: ${project.title}`}>
+          Details
+        </button>
+      )}
+      {project.live && (
+        <ExtLink href={project.live}>
+          Live site <ArrowUpRight />
+        </ExtLink>
+      )}
+      {project.github && (
+        <ExtLink href={project.github}>
+          <GitHub /> Code
+        </ExtLink>
+      )}
+    </p>
   );
 }
 
 function EmailButton() {
   const { copyEmail } = useSite();
   return (
-    <button type="button" className="email-btn" onClick={copyEmail}>
-      <Mail />
-      <span>{PROFILE.email}</span>
-      <span className="email-btn-hint">
-        <Copy /> Copy
-      </span>
+    <button type="button" className="btn btn-ghost" onClick={copyEmail}>
+      <Copy /> Copy address
     </button>
   );
 }
 
 /* ---------- page ---------- */
 
-export default function Home() {
+export default function Home({ now }) {
   const [projectId, setProjectId] = useState(null);
 
   const project = PROJECTS.find((p) => p.id === projectId) || null;
@@ -139,311 +103,131 @@ export default function Home() {
       </Head>
 
       <SiteShell page="home" onOpenProject={openProject} onBeforePalette={closeProject}>
-        {/* ---------------- HERO ---------------- */}
         <section className="hero" id="top">
-          <HeroCanvas />
-          <div className="hero-aurora" aria-hidden="true">
-            <span />
-            <span />
-          </div>
-
-          <div className="hero-inner">
-            <a className="hero-badge" href="#experience">
-              <span className="pulse-dot" aria-hidden="true" />
-              Now: {PROFILE.role} at {PROFILE.company}
-              <ArrowRight />
+          <h1 className="hero-name">{PROFILE.name}</h1>
+          <p className="hero-lead">
+            I&apos;m a sales engineer at Nutanix. I turn distributed systems into something people can see:
+            animated architecture explainers, cloud platforms in Terraform, and a real-time audio engine in Rust.
+          </p>
+          <div className="hero-ctas">
+            <a className="btn btn-primary" href={`mailto:${PROFILE.email}`}>
+              Email me
             </a>
+            <ExtLink className="btn btn-ghost" href={PROFILE.resume}>
+              Resume (PDF)
+            </ExtLink>
+          </div>
+          <Timeline now={now} onOpenProject={openProject} />
+        </section>
 
-            <h1 className="hero-name">{PROFILE.name}</h1>
-
-            <p className="hero-headline">
-              <span className="sr-only">I make complex infrastructure make sense.</span>
-              <span aria-hidden="true">
-                I make <WordCycle words={HERO_WORDS} className="hero-scramble" />
-                <br />
-                make sense.
-              </span>
+        <section id="about" className="section split">
+          <h2 className="section-title">About</h2>
+          <div className="about">
+            <p>
+              I sit between a customer&apos;s problem and the engineering answer, and I like building the tools that
+              make that conversation easier.
             </p>
-
-            <p className="hero-intro">{PROFILE.intro}</p>
-
-            <div className="hero-ctas">
-              <a className="btn btn-primary" href="#work">
-                See my work <ArrowRight />
-              </a>
-              <a className="btn btn-ghost" href="#contact">
-                Get in touch
-              </a>
-              <HeroHint />
-            </div>
-          </div>
-
-          <a href="#about" className="scroll-cue" aria-label="Scroll to About">
-            <span />
-          </a>
-        </section>
-
-        {/* ---------------- ABOUT ---------------- */}
-        <section id="about" className="section">
-          <SectionHead eyebrow="About" title={<>Engineer by training.<br />Translator by trade.</>}>
-            I sit between a customer&apos;s problem and the engineering answer, and I like building the
-            tools that make that conversation easier.
-          </SectionHead>
-
-          <div className="bento">
-            <article className="card spot bento-now" data-reveal>
-              <p className="card-kicker">
-                <span className="pulse-dot" aria-hidden="true" /> Right now
-              </p>
-              <h3 className="card-title-lg">
-                {PROFILE.role} at <span className="grad">{PROFILE.company}</span>
-              </h3>
-              <p className="card-text">
-                Helping teams run apps, data and AI on one platform, across their own data centers, the
-                edge and the public cloud. Most days that means discovery calls, live demos and architecture
-                whiteboards.
-              </p>
-              <div className="stack" aria-hidden="true">
-                <div className="stack-row">
-                  <span>Apps</span>
-                  <span>Data</span>
-                  <span>AI</span>
-                </div>
-                <div className="stack-row stack-core">
-                  <span>One platform</span>
-                </div>
-                <div className="stack-row">
-                  <span>Data center</span>
-                  <span>Edge</span>
-                  <span>Public cloud</span>
-                </div>
-              </div>
-              <dl className="facts">
-                <div>
-                  <dt>Focus</dt>
-                  <dd>Hybrid cloud · Kubernetes · AI infrastructure</dd>
-                </div>
-                <div>
-                  <dt>Background</dt>
-                  <dd>Azure cloud engineering, Terraform, full-stack apps</dd>
-                </div>
-              </dl>
-            </article>
-
-            <article className="card spot bento-stat" data-reveal style={{ "--d": 1 }}>
-              <p className="card-kicker">Shipped</p>
-              <p className="stat">
-                <CountUp to={26} />
-              </p>
-              <p className="card-text">
-                animated modules in my Nutanix Architecture Explorer, used in live customer meetings.
-              </p>
-              <button type="button" className="card-link" onClick={() => openProject("ez-nutanix")}>
-                See the project <ArrowRight />
-              </button>
-            </article>
-
-            <article className="card spot bento-build" data-reveal style={{ "--d": 2 }}>
-              <p className="card-kicker">Building</p>
-              <div className="eq" aria-hidden="true">
-                {Array.from({ length: 18 }, (_, i) => (
-                  <span key={i} style={{ "--i": i }} />
-                ))}
-              </div>
-              <p className="card-text">
-                <strong>Canary</strong>, a macOS DAW in Rust with a lock-free, zero-allocation audio thread.
-              </p>
-              <button type="button" className="card-link" onClick={() => openProject("canary")}>
-                Why that&apos;s hard <ArrowRight />
-              </button>
-            </article>
-
-            <article className="card spot bento-edu" data-reveal style={{ "--d": 1 }}>
-              <p className="card-kicker">Education</p>
-              <h3 className="card-title">University of Tennessee, Knoxville</h3>
-              <p className="card-text">B.S. Computer Science · December 2025</p>
-              <p className="card-foot">Led senior design with Capgemini advisors</p>
-            </article>
-
-            <article className="card spot bento-prev" data-reveal style={{ "--d": 2 }}>
-              <p className="card-kicker">Previously</p>
-              <h3 className="card-title">Oak Ridge National Laboratory</h3>
-              <p className="card-text">
-                Azure cloud engineer intern. Terraformed a secure data platform built for{" "}
-                <strong className="grad">multi-TB/s</strong> real-time ingest.
-              </p>
-            </article>
+            <p>
+              Most days that means discovery calls, live demos and architecture whiteboards for teams running apps, data
+              and AI across their own data centers, the edge and the public cloud. I focus on hybrid cloud, Kubernetes
+              and AI infrastructure. Before this I did Azure cloud engineering, Terraform and full-stack apps.
+            </p>
           </div>
         </section>
 
-        {/* ---------------- WORK ---------------- */}
         <section id="work" className="section">
-          <SectionHead eyebrow="Selected work" title="Things I've built.">
-            From customer-facing explainers to a real-time audio engine. Click any project for the details.
-          </SectionHead>
-
+          <h2 className="section-title">Things I&apos;ve built</h2>
           <div className="work-list">
             {featured.map((p, i) => (
-              <article key={p.id} className={`work-card spot ${i % 2 ? "work-card--flip" : ""}`} data-reveal>
+              <article key={p.id} className="work">
                 <button
                   type="button"
                   className="work-media"
                   onClick={() => openProject(p.id)}
                   aria-label={`Details: ${p.title}`}
                 >
-                  <Cover project={p} sizes="(max-width: 900px) 100vw, 640px" priority={i === 0} />
-                  <span className="work-media-cta" aria-hidden="true">
-                    View details <ArrowUpRight />
-                  </span>
+                  <Cover
+                    project={p}
+                    sizes={i === 0 ? "(max-width: 1240px) 100vw, 1200px" : "(max-width: 760px) 100vw, 600px"}
+                    priority={i === 0}
+                  />
                 </button>
                 <div className="work-body">
-                  <p className="work-meta">
-                    <span className="work-index">0{i + 1}</span>
-                    <span>{p.year}</span>
-                    {p.live && (
-                      <span className="live-tag">
-                        <span className="pulse-dot" aria-hidden="true" /> Live
-                      </span>
-                    )}
-                  </p>
-                  <h3 className="work-title">{p.title}</h3>
-                  <p className="work-tagline">{p.tagline}</p>
-                  <ul className="chips" aria-label="Built with">
-                    {p.tech.slice(0, 5).map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                  <div className="work-actions">
-                    <button type="button" className="btn btn-primary btn-sm" onClick={() => openProject(p.id)}>
-                      Details
-                    </button>
-                    {p.live && (
-                      <ExtLink href={p.live} className="btn btn-ghost btn-sm">
-                        Live <ArrowUpRight />
-                      </ExtLink>
-                    )}
-                    {p.github && (
-                      <ExtLink href={p.github} className="btn btn-ghost btn-sm">
-                        <GitHub /> Code
-                      </ExtLink>
-                    )}
+                  <h3 className="work-title">
+                    {p.title} <span>{p.year}</span>
+                  </h3>
+                  <div>
+                    <p className="work-tagline">{p.tagline}</p>
+                    <p className="work-tech">{p.tech.join(", ")}</p>
+                    <ProjectLinks project={p} onDetails={() => openProject(p.id)} />
                   </div>
                 </div>
               </article>
             ))}
           </div>
 
-          <h3 className="more-title" data-reveal>
-            More projects
-          </h3>
-          <div className="more-grid">
-            {more.map((p, i) => (
-              <article key={p.id} className="card spot mini-card" data-reveal style={{ "--d": i }}>
-                <button
-                  type="button"
-                  className="mini-media"
-                  onClick={() => openProject(p.id)}
-                  aria-label={`Details: ${p.title}`}
-                >
-                  <Cover project={p} sizes="(max-width: 700px) 100vw, 480px" />
-                </button>
-                <p className="work-meta">
-                  <span>{p.year}</span>
-                </p>
-                <h4 className="card-title">{p.title}</h4>
-                <p className="card-text">{p.tagline}</p>
-                <button type="button" className="card-link" onClick={() => openProject(p.id)}>
-                  Details <ArrowRight />
-                </button>
-              </article>
+          <h3 className="more-title">From school</h3>
+          <ul className="rows">
+            {more.map((p) => (
+              <li key={p.id} className="row">
+                <span className="row-when">{p.year}</span>
+                <div>
+                  <h4 className="row-title">{p.title}</h4>
+                  <p>{p.tagline}</p>
+                  <ProjectLinks project={p} onDetails={() => openProject(p.id)} />
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        {/* ---------------- EXPERIENCE ---------------- */}
         <section id="experience" className="section">
-          <SectionHead eyebrow="Experience" title="Where I've been." />
-          <ol className="timeline">
-            {EXPERIENCE.map((x, i) => (
-              <li key={x.title} className={`tl-item ${x.current ? "tl-item--now" : ""}`} data-reveal style={{ "--d": i }}>
-                <span className="tl-node" aria-hidden="true" />
-                <div className="card spot tl-card">
-                  <p className="tl-when">{x.when}</p>
-                  <h3 className="card-title">
-                    {x.title} <span className="tl-org">· {x.org}</span>
+          <h2 className="section-title">Experience</h2>
+          <ol className="rows">
+            {EXPERIENCE.map((x) => (
+              <li key={x.title} className="row">
+                <span className="row-when">{x.when}</span>
+                <div>
+                  <h3 className="row-title">
+                    {x.title}, {x.org}
                   </h3>
-                  <ul className="tl-points">
-                    {x.points.map((pt) => (
-                      <li key={pt}>{pt}</li>
-                    ))}
-                  </ul>
+                  {x.points.map((pt) => (
+                    <p key={pt}>{pt}</p>
+                  ))}
                 </div>
               </li>
             ))}
           </ol>
         </section>
 
-        {/* ---------------- SKILLS ---------------- */}
         <section id="skills" className="section">
-          <SectionHead eyebrow="Skills" title="The toolbox." />
-          <div className="marquee" aria-hidden="true">
-          {[0, 1].map((row) => (
-            <div key={row} className={`marquee-row ${row ? "marquee-row--rev" : ""}`}>
-              {[0, 1].map((copy) => (
-                <div key={copy} className="marquee-track">
-                  {(row ? [...ALL_SKILLS].reverse() : ALL_SKILLS).map((s) => (
-                    <span key={s} className="marquee-chip">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          ))}
-          </div>
-          <div className="skills-grid">
-            {SKILLS.map((g, i) => (
-              <div key={g.group} className="card spot" data-reveal style={{ "--d": i }}>
-                <h3 className="card-kicker">{g.group}</h3>
-                <ul className="chips chips--lg">
-                  {g.items.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
+          <h2 className="section-title">Skills</h2>
+          <dl className="rows">
+            {SKILLS.map((g) => (
+              <div key={g.group} className="row">
+                <dt className="row-when">{g.group}</dt>
+                <dd>{g.items.join(", ")}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </section>
 
-        {/* ---------------- CONTACT ---------------- */}
         <section id="contact" className="section contact">
-          <div className="contact-glow" aria-hidden="true" />
-          <p className="eyebrow" data-reveal>
-            Contact
+          <h2 className="section-title">Contact</h2>
+          <p className="contact-text">
+            Questions about Nutanix, a project, or just want to compare notes on infrastructure? My inbox is open.
           </p>
-          <h2 className="contact-title" data-reveal>
-            Let&apos;s <span className="grad">talk.</span>
-          </h2>
-          <p className="section-sub" data-reveal>
-            Questions about Nutanix, a project, or just want to compare notes on infrastructure? My inbox is
-            open.
-          </p>
-          <div className="contact-actions" data-reveal>
+          <a className="contact-email" href={`mailto:${PROFILE.email}`}>
+            {PROFILE.email}
+          </a>
+          <div className="hero-ctas">
             <EmailButton />
-            <div className="contact-links">
-              <a className="btn btn-ghost" href={`mailto:${PROFILE.email}`}>
-                <Mail /> Email me
-              </a>
-              <ExtLink href={PROFILE.linkedin}>
-                <LinkedIn /> LinkedIn
-              </ExtLink>
-              <ExtLink href={PROFILE.github}>
-                <GitHub /> GitHub
-              </ExtLink>
-              <ExtLink href={PROFILE.resume}>
-                <FileText /> Resume
-              </ExtLink>
-            </div>
+            <ExtLink className="btn btn-ghost" href={PROFILE.linkedin}>
+              LinkedIn
+            </ExtLink>
+            <ExtLink className="btn btn-ghost" href={PROFILE.github}>
+              GitHub
+            </ExtLink>
           </div>
         </section>
 
@@ -456,32 +240,13 @@ export default function Home() {
             </div>
             <p className="pm-tagline">{project.tagline}</p>
             <p className="pm-summary">{project.summary}</p>
-            <h3 className="card-kicker">Highlights</h3>
             <ul className="pm-highlights">
               {project.highlights.map((h) => (
-                <li key={h}>
-                  <Check /> {h}
-                </li>
+                <li key={h}>{h}</li>
               ))}
             </ul>
-            <h3 className="card-kicker">Built with</h3>
-            <ul className="chips">
-              {project.tech.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <div className="work-actions">
-              {project.live && (
-                <ExtLink href={project.live} className="btn btn-primary btn-sm">
-                  Open live site <ArrowUpRight />
-                </ExtLink>
-              )}
-              {project.github && (
-                <ExtLink href={project.github} className="btn btn-ghost btn-sm">
-                  <GitHub /> View code
-                </ExtLink>
-              )}
-            </div>
+            <p className="work-tech">Built with {project.tech.join(", ")}</p>
+            <ProjectLinks project={project} />
           </div>
         )}
       </Modal>

@@ -1,10 +1,10 @@
-// Floating glass nav with scroll-spy and the ⌘K trigger.
+// Top bar with scroll-spy and the ⌘K trigger.
 import { useEffect, useState } from "react";
 import { SECTIONS } from "./CommandPalette";
 import { Search } from "./Icons";
 
 // "⌘" on Apple devices, "Ctrl" elsewhere. Starts as "⌘" so server and client HTML match.
-export function useModKey() {
+function useModKey() {
   const [mod, setMod] = useState("⌘");
   useEffect(() => {
     if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setMod("Ctrl");
@@ -15,14 +15,9 @@ export function useModKey() {
 export default function NavBar({ page = "home", onOpenPalette }) {
   const home = page === "home";
   const [active, setActive] = useState("");
-  const [scrolled, setScrolled] = useState(false);
   const mod = useModKey();
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -36,17 +31,13 @@ export default function NavBar({ page = "home", onOpenPalette }) {
       const el = document.getElementById(s.id);
       if (el) io.observe(el);
     });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      io.disconnect();
-    };
+    return () => io.disconnect();
   }, []);
 
   return (
-    <header className={`nav ${scrolled ? "nav--scrolled" : ""}`}>
-      <div className="nav-progress" aria-hidden="true" />
+    <header className="nav">
       <a href={home ? "#top" : "/"} className="nav-logo" aria-label={home ? "Gabriel Carson, back to top" : "Gabriel Carson, home"}>
-        <span>GC</span>
+        Gabriel Carson
       </a>
       <nav aria-label="Sections">
         <ul className="nav-links">
